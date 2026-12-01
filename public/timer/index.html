@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f8fc">
+<meta name="description" content="A simple countdown timer with presets and custom durations.">
+<title>Timer</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    color: #20243c;
+    background: #f7f8fc;
+    --accent: #493eba;
+    --muted: #585b72;
+    --border: #d7daea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100svh; display: grid; align-content: center; padding: clamp(16px, 4vw, 56px); }
+  main { width: min(100%, 920px); margin-inline: auto; }
+  nav { margin-bottom: 16px; }
+  nav a { color: var(--muted); font-size: .875rem; text-underline-offset: 4px; }
+  .panel {
+    padding: clamp(26px, 6vw, 72px) clamp(14px, 4vw, 48px);
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    background: radial-gradient(ellipse at 50% 0%, #e9e8ff, transparent 75%), #fff;
+    box-shadow: 0 20px 65px #2928550e;
+  }
+  h1 { margin: 0; font-size: clamp(2.25rem, 5vw, 4rem); letter-spacing: -.065em; line-height: 1; }
+  #status { margin: 14px 0 0; color: var(--muted); }
+  .clock { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: start; width: min(100%, 550px); margin: clamp(28px, 6vw, 52px) auto 22px; }
+  .digits, .separator { font-size: clamp(2.35rem, 10vw, 7rem); font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -.065em; }
+  .separator { color: #7972ac; }
+  .unit { display: block; color: var(--muted); font-size: .875rem; margin-top: 10px; }
+  progress { appearance: none; display: block; width: min(100%, 410px); height: 5px; margin: 0 auto 30px; border: 0; border-radius: 20px; overflow: hidden; background: #e7e6f2; }
+  progress::-webkit-progress-bar { background: #e7e6f2; }
+  progress::-webkit-progress-value { background: var(--accent); }
+  progress::-moz-progress-bar { background: var(--accent); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+  .actions { margin-top: 20px; }
+  button, input { color: inherit; font: inherit; }
+  button { padding: 9px 14px; min-height: 44px; border: 1px solid var(--border); border-radius: 999px; background: #fff; font-size: .875rem; font-weight: 600; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button[aria-pressed="true"] { background: #eeecff; border-color: #938bdc; color: #393091; }
+  #toggle { min-width: 118px; padding-inline: 20px; background: var(--accent); border-color: var(--accent); color: #fff; }
+  #toggle:hover { background: #392f9c; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  form { margin-top: 16px; }
+  form[hidden] { display: none; }
+  label { display: grid; gap: 4px; font-size: .875rem; color: var(--muted); text-align: left; }
+  input { width: 5.5rem; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 6px 9px; background: #fff; }
+  form button { align-self: end; }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Site"><a href="../">Home</a></nav>
+  <section class="panel" aria-labelledby="heading">
+    <h1 id="heading">Timer</h1>
+    <p id="status" role="status">Ready to start</p>
+    <div class="clock" role="timer" aria-label="Time remaining">
+      <div><span class="digits" id="hours">00</span><span class="unit">Hours</span></div>
+      <span class="separator" aria-hidden="true">:</span>
+      <div><span class="digits" id="minutes">25</span><span class="unit">Minutes</span></div>
+      <span class="separator" aria-hidden="true">:</span>
+      <div><span class="digits" id="seconds">00</span><span class="unit">Seconds</span></div>
+    </div>
+    <progress id="progress" aria-label="Elapsed time" max="1" value="0"></progress>
+    <div class="row" id="presets" aria-label="Timer durations" role="group">
+      <button type="button" data-minutes="1" aria-pressed="false">1 min</button>
+      <button type="button" data-minutes="5" aria-pressed="false">5 min</button>
+      <button type="button" data-minutes="15" aria-pressed="false">15 min</button>
+      <button type="button" data-minutes="25" aria-pressed="true">25 min</button>
+      <button type="button" data-minutes="60" aria-pressed="false">60 min</button>
+      <button type="button" id="custom" aria-controls="custom-form" aria-expanded="false">Custom</button>
+    </div>
+    <form id="custom-form" class="row" hidden>
+      <label>Hours<input name="hours" type="number" min="0" max="99" step="1" value="0" required></label>
+      <label>Minutes<input name="minutes" type="number" min="0" max="59" step="1" value="25" required></label>
+      <label>Seconds<input name="seconds" type="number" min="0" max="59" step="1" value="0" required></label>
+      <button type="submit">Set timer</button>
+    </form>
+    <div class="row actions">
+      <button id="toggle" type="button">Start</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+  </section>
+</main>
+<script type="module">
+  const hours = document.querySelector('#hours');
+  const minutes = document.querySelector('#minutes');
+  const seconds = document.querySelector('#seconds');
+  const status = document.querySelector('#status');
+  const progress = document.querySelector('#progress');
+  const toggle = document.querySelector('#toggle');
+  const presets = [...document.querySelectorAll('[data-minutes]')];
+  const custom = document.querySelector('#custom');
+  const form = document.querySelector('#custom-form');
+
+  let duration = 25 * 60_000;
+  let remaining = duration;
+  let deadline = null;
+  let interval;
+  let state = 'Ready to start';
+
+  function render() {
+    const total = Math.ceil(remaining / 1000);
+    const parts = [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60]
+      .map(value => String(value).padStart(2, '0'));
+    [hours, minutes, seconds].forEach((element, index) => {
+      if (element.textContent !== parts[index]) element.textContent = parts[index];
+    });
+    if (status.textContent !== state) status.textContent = state;
+    toggle.textContent = deadline !== null ? 'Pause' : state === 'Paused' ? 'Resume' : 'Start';
+    progress.value = 1 - remaining / duration;
+    document.title = state === 'Ready to start' ? 'Timer' : parts.join(':') + ' · Timer';
+  }
+
+  function stop() {
+    clearInterval(interval);
+    deadline = null;
+  }
+
+  function tick() {
+    remaining = Math.max(0, deadline - Date.now());
+    if (remaining === 0) {
+      stop();
+      state = 'Time is up';
+    }
+    render();
+  }
+
+  function reset() {
+    stop();
+    remaining = duration;
+    state = 'Ready to start';
+    render();
+  }
+
+  function showCustom(visible) {
+    form.hidden = !visible;
+    custom.setAttribute('aria-expanded', String(visible));
+  }
+
+  function selectDuration(milliseconds, selectedPreset) {
+    duration = milliseconds;
+    presets.forEach(button => button.setAttribute('aria-pressed', String(button === selectedPreset)));
+    showCustom(false);
+    reset();
+  }
+
+  presets.forEach(button => button.addEventListener('click', () => {
+    selectDuration(Number(button.dataset.minutes) * 60_000, button);
+  }));
+
+  custom.addEventListener('click', () => {
+    showCustom(form.hidden);
+    if (!form.hidden) form.elements.hours.focus();
+  });
+
+  form.addEventListener('input', () => form.elements.seconds.setCustomValidity(''));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const { hours, minutes, seconds } = form.elements;
+    const total = hours.valueAsNumber * 3600 + minutes.valueAsNumber * 60 + seconds.valueAsNumber;
+    if (total === 0) {
+      seconds.setCustomValidity('Set a duration of at least one second.');
+      seconds.reportValidity();
+      return;
+    }
+    selectDuration(total * 1000);
+    toggle.focus();
+  });
+
+  toggle.addEventListener('click', () => {
+    if (deadline !== null) {
+      tick();
+      if (deadline !== null) {
+        stop();
+        state = 'Paused';
+      }
+    } else {
+      if (remaining === 0) remaining = duration;
+      deadline = Date.now() + remaining;
+      state = 'Running';
+      interval = setInterval(tick, 100);
+    }
+    render();
+  });
+
+  document.querySelector('#reset').addEventListener('click', reset);
+  document.addEventListener('visibilitychange', () => {
+    if (deadline !== null) tick();
+  });
+  render();
+</script>
+</body>
+</html>
