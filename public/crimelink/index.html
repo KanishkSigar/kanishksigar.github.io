@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CrimeLink: Cross-Complaint Cybercrime Correlation</title>
-  <meta name="description" content="Graph-Based Cross-Complaint Correlation System for Cybercrime Fraud Ring Detection." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ef4444' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cline x1='8.59' y1='13.51' x2='15.42' y2='17.49'/%3E%3Cline x1='15.41' y1='6.51' x2='8.59' y2='10.49'/%3E%3C/svg%3E" />
+  <title>CrimeLink: Cybercrime Fraud Ring Explorer</title>
+  <meta name="description" content="Graph-Based Cross-Complaint Correlation System for Cybercrime Fraud Detection." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23315c3b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cline x1='8.59' y1='13.51' x2='15.42' y2='17.49'/%3E%3Cline x1='15.41' y1='6.51' x2='8.59' y2='10.49'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -24,7 +24,7 @@
         <span class="brand-badge">CL</span>
         <div>
           <h1>CrimeLink</h1>
-          <p class="subtitle">Cross-Complaint Graph Intelligence &amp; Fraud Ring Discovery</p>
+          <p class="subtitle">Cross-Complaint Fraud Ring Prototype</p>
         </div>
       </div>
     </div>
@@ -32,132 +32,113 @@
     <nav class="tab-nav" aria-label="Workspace Views">
       <button type="button" class="tab-btn active" data-tab="workbench">
         <i data-lucide="network"></i>
-        <span>Graph &amp; Rings</span>
+        <span>Fraud Ring Explorer</span>
       </button>
       <button type="button" class="tab-btn" data-tab="analyzer">
         <i data-lucide="scan-search"></i>
-        <span>Live Analyzer</span>
-      </button>
-      <button type="button" class="tab-btn" data-tab="metrics">
-        <i data-lucide="bar-chart-3"></i>
-        <span>Benchmark &amp; Ablation</span>
+        <span>Test New Complaint</span>
       </button>
     </nav>
 
     <div class="topbar-right">
-      <span class="team-pill">Team CSE27-408 &middot; Synthetic NCRP Benchmark</span>
+      <span class="team-pill">Team CSE27-408 &middot; Phase-I Prototype</span>
     </div>
   </header>
 
-  <section class="kpi-strip" aria-label="System Metrics">
+  <section class="kpi-strip" aria-label="System Summary">
     <div class="kpi-card">
-      <span class="kpi-label">Complaints Ingested</span>
+      <span class="kpi-label">Total Complaints</span>
       <strong class="kpi-value" id="kpi-complaints">--</strong>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">Fraud Rings Surfaced</span>
+      <span class="kpi-label">Detected Fraud Rings</span>
       <strong class="kpi-value accent-amber" id="kpi-rings">--</strong>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">Mule Hubs Flagged</span>
+      <span class="kpi-label">Shared Mule Entities</span>
       <strong class="kpi-value accent-red" id="kpi-hubs">--</strong>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">Total Exposed Loss</span>
-      <strong class="kpi-value" id="kpi-loss">--</strong>
-    </div>
-    <div class="kpi-card">
-      <span class="kpi-label">Modularity (Q)</span>
-      <strong class="kpi-value accent-teal" id="kpi-modularity">--</strong>
-    </div>
-    <div class="kpi-card">
-      <span class="kpi-label">Ring Recovery F1</span>
-      <strong class="kpi-value accent-green" id="kpi-f1">--</strong>
+      <span class="kpi-label">Total Reported Loss</span>
+      <strong class="kpi-value accent-green" id="kpi-loss">--</strong>
     </div>
   </section>
 
-  <!-- TAB 1: WORKBENCH -->
+  <!-- TAB 1: FRAUD RING EXPLORER -->
   <main id="tab-workbench" class="tab-panel active">
     <div class="workbench-grid">
-      <!-- Left Rail: Ranked Rings -->
       <aside class="panel rail-left">
         <div class="panel-header">
-          <h2>Ranked Fraud Rings</h2>
+          <h2>Detected Fraud Rings</h2>
           <span class="badge-muted" id="ring-count-label">0 rings</span>
         </div>
         <div class="filter-bar">
-          <input type="search" id="ring-search" placeholder="Search ring ID, entity, city..." aria-label="Filter fraud rings" />
-          <select id="typology-filter" aria-label="Filter by typology">
-            <option value="ALL">All Typologies</option>
+          <input type="search" id="ring-search" placeholder="Search ring, phone, UPI, city..." aria-label="Filter fraud rings" />
+          <select id="typology-filter" aria-label="Filter by scam type">
+            <option value="ALL">All Scam Types</option>
           </select>
         </div>
         <div class="ring-list" id="ring-list"></div>
       </aside>
 
-      <!-- Center: Cytoscape Bipartite Graph -->
       <section class="panel graph-stage">
         <div class="graph-toolbar">
           <div class="graph-title-group">
-            <h2 id="graph-view-title">Bipartite Correlation Graph</h2>
-            <span class="graph-view-sub" id="graph-view-sub">Select a ring or inspect full topology</span>
+            <h2 id="graph-view-title">Connection Map</h2>
+            <span class="graph-view-sub" id="graph-view-sub">Click any ring on the left or tap a node to inspect</span>
           </div>
           <div class="graph-controls">
             <button type="button" class="btn-sm" id="btn-scope-toggle">Show All Rings</button>
-            <button type="button" class="btn-sm active" id="btn-sim-toggle">Script Edges: ON</button>
             <button type="button" class="btn-sm" id="btn-fit-graph">Fit View</button>
-            <button type="button" class="btn-sm" id="btn-relayout">Relayout</button>
           </div>
         </div>
 
-        <div id="cy" class="cy-canvas" aria-label="Interactive Bipartite Graph"></div>
+        <div id="cy" class="cy-canvas" aria-label="Interactive Fraud Connection Graph"></div>
 
         <div class="graph-legend">
           <span class="leg-item"><span class="dot dot-complaint"></span>Complaint</span>
           <span class="leg-item"><span class="dot dot-bank"></span>Bank A/C</span>
-          <span class="leg-item"><span class="dot dot-upi"></span>UPI Handle</span>
+          <span class="leg-item"><span class="dot dot-upi"></span>UPI ID</span>
           <span class="leg-item"><span class="dot dot-phone"></span>Phone</span>
-          <span class="leg-item"><span class="dot dot-domain"></span>Domain</span>
-          <span class="leg-item"><span class="line-solid"></span>Mentions</span>
-          <span class="leg-item"><span class="line-dashed"></span>Script Similarity</span>
+          <span class="leg-item"><span class="dot dot-domain"></span>Website</span>
+          <span class="leg-item"><span class="line-solid"></span>Mentions Clue</span>
+          <span class="leg-item"><span class="line-dashed"></span>Similar Scam Text</span>
         </div>
       </section>
 
-      <!-- Right Drawer: Explainability & Evidence Dossier -->
       <aside class="panel rail-right" id="inspector-panel">
         <div class="panel-header">
-          <h2>Explainability Dossier</h2>
-          <button type="button" class="btn-sm" id="btn-export-dossier">Export JSON</button>
+          <h2>Why These Cases Are Linked</h2>
         </div>
         <div class="inspector-body" id="inspector-body">
-          <p class="empty-msg">Select a fraud ring or click any node in the graph to inspect evidence chains.</p>
+          <p class="empty-msg">Select a fraud ring or click any node in the graph to see the shared clues.</p>
         </div>
       </aside>
     </div>
   </main>
 
-  <!-- TAB 2: LIVE ANALYZER -->
+  <!-- TAB 2: TEST NEW COMPLAINT -->
   <main id="tab-analyzer" class="tab-panel">
     <div class="analyzer-grid">
       <section class="panel analyzer-form-panel">
         <div class="panel-header">
-          <h2>Ingest &amp; Correlate New Complaint</h2>
-          <span class="badge-muted">Real-Time Browser Pipeline</span>
+          <h2>Check a New Complaint</h2>
+          <span class="badge-muted">Live Demo</span>
         </div>
         <p class="helper-text">
-          Submit an unstructured cybercrime complaint narrative or load a test scenario. CrimeLink extracts normalized identifiers,
-          computes narrative similarity, and links the complaint into the live bipartite graph.
+          Enter a victim's complaint below or click a sample case. CrimeLink extracts phone numbers, UPI IDs, bank accounts,
+          and websites, then checks if they match any existing fraud ring.
         </p>
 
         <div class="sample-pills">
-          <button type="button" class="btn-sm sample-btn" data-sample="0">Sample: Digital Arrest (Shared UPI)</button>
-          <button type="button" class="btn-sm sample-btn" data-sample="1">Sample: Fake Investment (Shared Phone)</button>
-          <button type="button" class="btn-sm sample-btn" data-sample="2">Sample: Rotated Mule (Script Match Only)</button>
+          <button type="button" class="btn-sm sample-btn" data-sample="0">Sample 1: Fake Investment (Shared UPI)</button>
+          <button type="button" class="btn-sm sample-btn" data-sample="1">Sample 2: Digital Arrest (Shared Phone)</button>
         </div>
 
         <form id="analyze-form" class="analyze-form">
           <div class="form-row">
             <label>
-              Typology
+              Scam Type
               <select id="in-typology">
                 <option value="Digital Arrest">Digital Arrest</option>
                 <option value="Fake Investment">Fake Investment</option>
@@ -176,13 +157,13 @@
             </label>
           </div>
           <label>
-            Complaint Narrative (Unstructured Text)
-            <textarea id="in-narrative" rows="6" placeholder="Paste victim complaint narrative containing phone numbers, UPI IDs, bank account numbers, IFSC, URLs, and loss amount..." required></textarea>
+            Complaint Text
+            <textarea id="in-narrative" rows="6" placeholder="Type or paste a complaint mentioning a phone number, UPI ID, bank account, or website..." required></textarea>
           </label>
           <div class="form-actions">
             <button type="submit" class="btn-primary">
               <i data-lucide="zap"></i>
-              <span>Extract Entities &amp; Correlate</span>
+              <span>Check &amp; Link Complaint</span>
             </button>
           </div>
         </form>
@@ -190,74 +171,13 @@
 
       <section class="panel analyzer-result-panel">
         <div class="panel-header">
-          <h2>Correlation &amp; Evidence Output</h2>
-          <span class="badge-muted" id="live-status-badge">Awaiting Input</span>
+          <h2>Match Result</h2>
+          <span class="badge-muted" id="live-status-badge">Ready</span>
         </div>
         <div id="live-result-body" class="live-result-body">
-          <p class="empty-msg">Run an analysis on the left to view extracted forensic tokens, matched fraud ring, and live graph integration.</p>
+          <p class="empty-msg">Submit a complaint on the left to extract clues and see which fraud ring it belongs to.</p>
         </div>
       </section>
-    </div>
-  </main>
-
-  <!-- TAB 3: BENCHMARK & ABLATION -->
-  <main id="tab-metrics" class="tab-panel">
-    <div class="metrics-layout">
-      <section class="panel">
-        <div class="panel-header">
-          <h2>Ablation Study: Ground-Truth Ring Recovery</h2>
-          <span class="badge-muted">Evaluated on 105 Synthetic NCRP Complaints (8 Planted Rings + 34 Singletons)</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table" id="ablation-table">
-            <thead>
-              <tr>
-                <th>System Variant</th>
-                <th>Pairwise Precision</th>
-                <th>Pairwise Recall</th>
-                <th>Pairwise F1</th>
-                <th>Adj. Rand Index (ARI)</th>
-                <th>NMI</th>
-                <th>Rings Found</th>
-                <th>Latency</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <div class="ablation-bars" id="ablation-bars"></div>
-      </section>
-
-      <div class="metrics-bottom-grid">
-        <section class="panel">
-          <div class="panel-header">
-            <h2>Top Flagged Money-Mule Hubs</h2>
-            <span class="badge-muted">Ranked by Degree &amp; Betweenness Centrality</span>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table" id="hubs-table">
-              <thead>
-                <tr>
-                  <th>Entity Type</th>
-                  <th>Normalized Identifier</th>
-                  <th>Linked Complaints</th>
-                  <th>Degree Centrality</th>
-                  <th>Betweenness</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-header">
-            <h2>Exposure by Scam Typology</h2>
-            <span class="badge-muted">Dataset Distribution</span>
-          </div>
-          <div id="typology-breakdown" class="typology-breakdown"></div>
-        </section>
-      </div>
     </div>
   </main>
 

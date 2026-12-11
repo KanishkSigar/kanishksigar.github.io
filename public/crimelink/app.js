@@ -2,13 +2,8 @@ const PHONE_RE = /(?:\+91[\s\-]?|0)?([6-9]\d{4}[\s\-]?\d{5})\b/g;
 const UPI_RE = /\b([a-zA-Z0-9._\-]{2,40}@(?:okaxis|okhdfcbank|okicici|oksbi|ybl|ibl|axl|paytm|upi|apl|icici|sbi|hdfcbank|kotak|fbl|indus))\b/gi;
 const IFSC_RE = /\b([A-Z]{4}0[A-Z0-9]{6})\b/g;
 const ACCT_RE = /(?:account(?:\s*no\.?|\s*number)?|a\/c(?:\s*no\.?)?|acct|beneficiary|remit(?:ted)?\s*to)\s*[:#\-]?\s*(\d{9,18})\b/gi;
-const URL_RE = /\b((?:https?:\/\/)?[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)*\.(?:in|co\.in|com|org|xyz|top|net|info)(?:\/[^\s,.)]*)?)\b/gi;
+const URL_RE = /\b((?:https?://)?[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)*\.(?:in|co\.in|com|org|xyz|top|net|info)(?:\/[^\s,.)]*)?)\b/gi;
 const AMOUNT_RE = /(?:Rs\.?|INR|₹)\s*([\d,]+)/i;
-const MODUS_CUES = [
-  'CBI', 'TRAI', 'Customs', 'FedEx', 'Narcotics', 'Enforcement', 'SEBI',
-  'IPO', 'KYC', 'AnyDesk', 'Telegram', 'WhatsApp', 'APK', 'digital arrest',
-  'escrow', 'loan', 'recovery', 'tax fee', 'block trading'
-];
 const EMAIL_IGNORE = new Set(['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com']);
 
 const RING_COLORS = [
@@ -20,7 +15,6 @@ let state = {
   bundle: null,
   selectedRingId: null,
   showAllRings: false,
-  showSimEdges: true,
   cy: null,
 };
 
@@ -79,12 +73,9 @@ function extractEntitiesJS(narrative) {
     }
   }
 
-  const lower = narrative.toLowerCase();
-  const cues = MODUS_CUES.filter(c => lower.includes(c.toLowerCase()));
   const amtM = narrative.match(AMOUNT_RE);
   const amount_inr = amtM ? parseInt(amtM[1].replace(/,/g, ''), 10) || 0 : 0;
-
-  return { entities, cues, amount_inr };
+  return { entities, amount_inr };
 }
 
 function maskText(text) {
@@ -139,8 +130,6 @@ function renderKPIs() {
   document.getElementById('kpi-rings').textContent = s.detected_rings;
   document.getElementById('kpi-hubs').textContent = s.mule_hubs_flagged;
   document.getElementById('kpi-loss').textContent = formatINR(s.total_exposed_inr);
-  document.getElementById('kpi-modularity').textContent = s.modularity_q.toFixed(3);
-  document.getElementById('kpi-f1').textContent = `${(s.f1 * 100).toFixed(2)}%`;
 }
 
 function renderTypologyFilter() {
@@ -154,12 +143,6 @@ function renderTypologyFilter() {
   });
   sel.addEventListener('change', renderRingList);
   document.getElementById('ring-search').addEventListener('input', renderRingList);
-}
-
-function frssClass(score) {
-  if (score >= 55) return 'frss-critical';
-  if (score >= 40) return 'frss-high';
-  return 'frss-elevated';
 }
 
 function renderRingList() {
@@ -187,11 +170,11 @@ function renderRingList() {
     btn.innerHTML = `
       <div class="ring-card-top">
         <span class="ring-id">${ring.ring_id}</span>
-        <span class="frss-pill ${frssClass(ring.frss_score)}">FRSS ${ring.frss_score}</span>
+        <span class="badge-muted">${ring.complaint_count} cases</span>
       </div>
       <div class="ring-typology">${ring.typology}</div>
       <div class="ring-meta">
-        <span>${ring.complaint_count} cases &middot; ${ring.states.length} states</span>
+        <span>${ring.states.length} states &middot; ${ring.shared_entities.length} shared clues</span>
         <strong>${formatINR(ring.total_loss_inr)}</strong>
       </div>
     `;
@@ -217,28 +200,27 @@ function renderRingInspector(ring) {
     <div class="dossier-section">
       <div class="ring-card-top">
         <span class="ring-id" style="font-size:15px">${ring.ring_id}: ${ring.typology}</span>
-        <span class="frss-pill ${frssClass(ring.frss_score)}">FRSS ${ring.frss_score}/100</span>
       </div>
       <div class="stat-grid-2" style="margin-top:8px">
-        <div class="mini-stat"><span>Linked Complaints</span><strong>${ring.complaint_count}</strong></div>
-        <div class="mini-stat"><span>Cumulative Loss</span><strong>${formatINR(ring.total_loss_inr)}</strong></div>
-        <div class="mini-stat"><span>Shared Mule Hubs</span><strong>${ring.shared_entities.length}</strong></div>
-        <div class="mini-stat"><span>Jurisdictions</span><strong>${ring.states.length} States</strong></div>
+        <div class="mini-stat"><span>Linked Cases</span><strong>${ring.complaint_count}</strong></div>
+        <div class="mini-stat"><span>Total Loss</span><strong>${formatINR(ring.total_loss_inr)}</strong></div>
+        <div class="mini-stat"><span>Shared Clues</span><strong>${ring.shared_entities.length}</strong></div>
+        <div class="mini-stat"><span>States Affected</span><strong>${ring.states.length}</strong></div>
       </div>
     </div>
 
     <div class="dossier-section">
-      <h3>Explainable Evidence Chains</h3>
+      <h3>Connection Summary</h3>
       <ul class="evidence-list">
         ${ring.evidence_chains.map(ev => `<li>${ev}</li>`).join('')}
       </ul>
     </div>
 
     <div class="dossier-section">
-      <h3>Shared Infrastructure Hubs</h3>
+      <h3>Reused Phone / UPI / Accounts</h3>
       <div class="entity-chip-list">
         ${ring.shared_entities.map(e => `
-          <span class="entity-chip" title="Degree Centrality: ${e.degree_centrality}">
+          <span class="entity-chip">
             <span class="kind-tag kind-${e.kind}">${e.kind.replace('BANK_ACCOUNT', 'A/C')}</span>
             <span>${e.value} (${e.ring_degree}x)</span>
           </span>
@@ -247,12 +229,7 @@ function renderRingInspector(ring) {
     </div>
 
     <div class="dossier-section">
-      <h3>Affected Locations</h3>
-      <p style="font-size:12.5px;color:var(--text-muted)">${ring.cities.join(', ')} (${ring.states.join(', ')})</p>
-    </div>
-
-    <div class="dossier-section">
-      <h3>Linked Complaint Dockets (${ringComplaints.length})</h3>
+      <h3>Complaint Reports (${ringComplaints.length})</h3>
       <div style="display:flex;flex-direction:column;gap:8px">
         ${ringComplaints.map(c => `
           <div class="complaint-item">
@@ -275,7 +252,7 @@ function renderNodeInspector(nodeData) {
     if (!comp) return;
     body.innerHTML = `
       <div class="dossier-section">
-        <h3>Complaint Docket</h3>
+        <h3>Selected Complaint</h3>
         <div class="complaint-item">
           <div class="complaint-item-head">
             <span>${comp.complaint_id}</span>
@@ -286,7 +263,7 @@ function renderNodeInspector(nodeData) {
         </div>
       </div>
       <div class="dossier-section">
-        <h3>Extracted Forensic Entities</h3>
+        <h3>Extracted Clues</h3>
         <div class="entity-chip-list">
           ${comp.entities.map(e => `
             <span class="entity-chip">
@@ -301,15 +278,15 @@ function renderNodeInspector(nodeData) {
     const linked = state.bundle.complaints.filter(c => c.entities.some(e => e.canonical_id === nodeData.id));
     body.innerHTML = `
       <div class="dossier-section">
-        <h3>Forensic Entity Node</h3>
+        <h3>Shared Clue (${nodeData.entity_kind.replace('BANK_ACCOUNT', 'Bank A/C')})</h3>
         <div class="mini-stat">
-          <span>${nodeData.entity_kind}</span>
+          <span>Identifier</span>
           <strong style="font-family:var(--font-mono);font-size:14px">${nodeData.label}</strong>
         </div>
-        <p style="margin-top:8px;font-size:12.5px;color:var(--text-muted)">Referenced across <strong>${linked.length}</strong> complaints.</p>
+        <p style="margin-top:8px;font-size:12.5px;color:var(--text-muted)">Found in <strong>${linked.length}</strong> complaints.</p>
       </div>
       <div class="dossier-section">
-        <h3>Linked Complaints</h3>
+        <h3>Linked Reports</h3>
         <div style="display:flex;flex-direction:column;gap:8px">
           ${linked.map(c => `
             <div class="complaint-item">
@@ -343,7 +320,6 @@ function buildCytoscapeElements() {
       });
     }
   } else {
-    // In overview mode, show all ring complaints + hub entities to keep graph crisp
     const ringCompSet = new Set(
       state.bundle.complaints.filter(c => c.predicted_ring.startsWith('CL-RING')).map(c => c.complaint_id)
     );
@@ -371,7 +347,6 @@ function buildCytoscapeElements() {
   });
 
   edges.forEach((e, idx) => {
-    if (!state.showSimEdges && e.relation === 'SCRIPT_SIMILARITY') return;
     if (allowedIds && (!allowedIds.has(e.source) || !allowedIds.has(e.target))) return;
     elements.push({
       data: {
@@ -392,10 +367,10 @@ function renderGraph() {
   const elements = buildCytoscapeElements();
 
   document.getElementById('graph-view-title').textContent = state.showAllRings
-    ? 'Full Multi-Ring Bipartite Network (Hubs & Complaints)'
-    : `Subgraph Inspection: ${state.selectedRingId}`;
+    ? 'All Detected Fraud Rings Overview'
+    : `Ring Connection Map: ${state.selectedRingId}`;
   document.getElementById('graph-view-sub').textContent =
-    `${elements.filter(el => !el.data.source).length} nodes, ${elements.filter(el => el.data.source).length} edges`;
+    `${elements.filter(el => !el.data.source).length} nodes, ${elements.filter(el => el.data.source).length} links`;
 
   if (state.cy) {
     state.cy.destroy();
@@ -417,7 +392,7 @@ function renderGraph() {
           'text-valign': 'bottom',
           'text-margin-y': 5,
           'text-background-color': '#ffffff',
-          'text-background-opacity': 0.88,
+          'text-background-opacity': 0.9,
           'text-background-padding': '2px',
           'width': 26,
           'height': 20,
@@ -436,7 +411,7 @@ function renderGraph() {
           'text-valign': 'bottom',
           'text-margin-y': 4,
           'text-background-color': '#ffffff',
-          'text-background-opacity': 0.88,
+          'text-background-opacity': 0.9,
           'text-background-padding': '2px',
           'width': 'mapData(degree, 1, 8, 22, 42)',
           'height': 'mapData(degree, 1, 8, 22, 42)',
@@ -444,28 +419,16 @@ function renderGraph() {
           'border-color': '#ffffff'
         }
       },
-      {
-        selector: 'node[entity_kind="BANK_ACCOUNT"]',
-        style: { 'shape': 'diamond' }
-      },
-      {
-        selector: 'node[entity_kind="UPI"]',
-        style: { 'shape': 'ellipse' }
-      },
-      {
-        selector: 'node[entity_kind="PHONE"]',
-        style: { 'shape': 'triangle' }
-      },
-      {
-        selector: 'node[entity_kind="DOMAIN"]',
-        style: { 'shape': 'hexagon' }
-      },
+      { selector: 'node[entity_kind="BANK_ACCOUNT"]', style: { 'shape': 'diamond' } },
+      { selector: 'node[entity_kind="UPI"]', style: { 'shape': 'ellipse' } },
+      { selector: 'node[entity_kind="PHONE"]', style: { 'shape': 'triangle' } },
+      { selector: 'node[entity_kind="DOMAIN"]', style: { 'shape': 'hexagon' } },
       {
         selector: 'edge[relation="MENTIONS"]',
         style: {
           'width': 1.6,
           'line-color': '#94a3b8',
-          'opacity': 0.82,
+          'opacity': 0.85,
           'curve-style': 'bezier'
         }
       },
@@ -509,31 +472,8 @@ function initGraphControls() {
     renderGraph();
   });
 
-  document.getElementById('btn-sim-toggle').addEventListener('click', e => {
-    state.showSimEdges = !state.showSimEdges;
-    e.target.textContent = `Script Edges: ${state.showSimEdges ? 'ON' : 'OFF'}`;
-    e.target.classList.toggle('active', state.showSimEdges);
-    renderGraph();
-  });
-
   document.getElementById('btn-fit-graph').addEventListener('click', () => {
     if (state.cy) state.cy.fit(undefined, 36);
-  });
-
-  document.getElementById('btn-relayout').addEventListener('click', () => {
-    if (state.cy) state.cy.layout({ name: 'cose', animate: true, nodeRepulsion: 18000, idealEdgeLength: 115, padding: 44 }).run();
-  });
-
-  document.getElementById('btn-export-dossier').addEventListener('click', () => {
-    const ring = state.bundle.rings.find(r => r.ring_id === state.selectedRingId);
-    if (!ring) return;
-    const blob = new Blob([JSON.stringify(ring, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${ring.ring_id}_evidence_dossier.json`;
-    a.click();
-    URL.revokeObjectURL(url);
   });
 }
 
@@ -546,32 +486,19 @@ function initLiveAnalyzer() {
     const r1 = state.bundle.rings[1] || r0;
     const u0 = r0.shared_entities.find(e => e.kind === 'UPI')?.value || r0.shared_entities[0].value;
     const p1 = r1.shared_entities.find(e => e.kind === 'PHONE')?.value || r1.shared_entities[0].value;
-    const sampleComp = state.bundle.complaints.find(c => c.predicted_ring === r0.ring_id);
 
     return [
       {
         typology: r0.typology,
         city: 'Dehradun',
         state: 'Uttarakhand',
-        narrative: `Caller posing as CBI officer demanded escrow verification of Rs. 2,15,000 via UPI ${u0} citing fake parcel seizure.`
+        narrative: `Added to a Telegram VIP stock group promising high IPO returns. Transferred Rs. 2,15,000 to UPI ${u0} before my account was blocked.`
       },
       {
         typology: r1.typology,
         city: 'Jaipur',
         state: 'Rajasthan',
-        narrative: `Received WhatsApp VIP group invite from ${p1} promising institutional IPO returns. Transferred Rs. 3,40,000 before getting blocked.`
-      },
-      {
-        typology: r0.typology,
-        city: 'Kochi',
-        state: 'Kerala',
-        narrative: maskText(sampleComp.narrative)
-          .replace('<PHONE>', '+91 9800011223')
-          .replace('<UPI>', 'rotated.mule99@okaxis')
-          .replace('<ACCOUNT>', '998877665544')
-          .replace('<IFSC>', 'HDFC0004321')
-          .replace('<URL>', 'fresh-burner-mirror.in')
-          .replace('<AMOUNT>', 'Rs. 1,75,000')
+        narrative: `Received a WhatsApp video call from ${p1} posing as a CBI officer over an illegal parcel and forced me to send INR 3,40,000.`
       }
     ];
   };
@@ -598,7 +525,6 @@ function initLiveAnalyzer() {
     const newId = `NCRP-LIVE-${state.bundle.complaints.length + 1}`;
     const extIds = new Set(ext.entities.map(en => en.canonical_id));
 
-    // Match against existing rings via direct entity overlap + script similarity
     const ringVotes = new Map();
     const entityMatches = [];
     const simMatches = [];
@@ -630,19 +556,17 @@ function initLiveAnalyzer() {
       if (sc > bestScore) { bestScore = sc; bestRingId = rid; }
     }
 
-    // Add to live state & graph
-    const assignedRing = bestRingId || 'NEW-SUSPECT-LEAD';
+    const assignedRing = bestRingId || 'NEW-ISOLATED-CASE';
     state.bundle.complaints.push({
       complaint_id: newId,
-      filed_at: '2026-12-11 Live',
+      filed_at: 'Live Demo',
       city,
       state: stateName,
       typology,
       amount_inr: ext.amount_inr,
       narrative,
       predicted_ring: assignedRing,
-      entities: ext.entities,
-      cues: ext.cues
+      entities: ext.entities
     });
     state.bundle.summary.total_complaints += 1;
     state.bundle.summary.total_exposed_inr += ext.amount_inr;
@@ -686,8 +610,9 @@ function initLiveAnalyzer() {
         targetRing.total_loss_inr += ext.amount_inr;
         if (!targetRing.cities.includes(city)) targetRing.cities.push(city);
         if (!targetRing.states.includes(stateName)) targetRing.states.push(stateName);
-        targetRing.evidence_chains.unshift(`LIVE LINK: ${newId} (${city}) correlated with ${bestRingId} (score ${bestScore.toFixed(2)}).`);
+        targetRing.evidence_chains.unshift(`LIVE LINK: ${newId} (${city}) matched existing clues in ${bestRingId}.`);
         state.selectedRingId = bestRingId;
+        renderRingInspector(targetRing);
       }
     }
 
@@ -696,114 +621,35 @@ function initLiveAnalyzer() {
     renderGraph();
 
     const badge = document.getElementById('live-status-badge');
-    badge.textContent = bestRingId ? `Linked to ${bestRingId}` : 'Isolated Lead';
+    badge.textContent = bestRingId ? `Matched ${bestRingId}` : 'No Existing Ring';
 
     const body = document.getElementById('live-result-body');
     body.innerHTML = `
       <div class="match-banner ${bestRingId ? '' : 'new-lead'}">
-        <strong style="font-size:15px">${bestRingId ? `Correlated to Fraud Ring ${bestRingId}` : 'No Existing Ring Match (New Isolated Lead)'}</strong>
-        <p style="font-size:12.5px;margin-top:4px;color:var(--text-muted)">
-          Docket <code>${newId}</code> ingested into the live graph. ${entityMatches.length} direct entity link(s) and ${simMatches.length} script similarity match(es) detected.
+        <strong style="font-size:15px">${bestRingId ? `Linked to Fraud Ring ${bestRingId}` : 'New Isolated Complaint (No Prior Match)'}</strong>
+        <p style="font-size:12.5px;margin-top:4px">
+          Added <code>${newId}</code> to the graph. Found ${entityMatches.length} shared identifier link(s) and ${simMatches.length} similar script match(es).
         </p>
       </div>
 
       <div class="dossier-section">
-        <h3>Extracted Forensic Entities (${ext.entities.length})</h3>
+        <h3>Extracted Clues (${ext.entities.length})</h3>
         <div class="entity-chip-list">
           ${ext.entities.length
             ? ext.entities.map(en => `<span class="entity-chip"><span class="kind-tag kind-${en.kind}">${en.kind.replace('BANK_ACCOUNT', 'A/C')}</span>${en.value}</span>`).join('')
-            : '<span class="empty-msg">No structured identifiers detected.</span>'}
+            : '<span class="empty-msg">No phone, UPI, bank account, or website found.</span>'}
         </div>
       </div>
 
       <div class="dossier-section">
-        <h3>Detected Modus Cues</h3>
-        <div class="entity-chip-list">
-          ${ext.cues.map(c => `<span class="entity-chip">${c}</span>`).join('') || '<span class="empty-msg">None</span>'}
-        </div>
-      </div>
-
-      <div class="dossier-section">
-        <h3>Cross-Complaint Evidence</h3>
+        <h3>Why It Matched</h3>
         <ul class="evidence-list">
-          ${entityMatches.slice(0, 5).map(m => `<li>Direct ${m.entity.kind} match <code>${m.entity.value}</code> shared with ${m.complaint_id} (${m.ring_id})</li>`).join('')}
-          ${simMatches.slice(0, 3).map(s => `<li>Script cosine similarity (${s.sim.toFixed(2)}) with ${s.complaint_id} (${s.ring_id})</li>`).join('')}
-          ${(!entityMatches.length && !simMatches.length) ? '<li>Stored as standalone suspect record pending future correlations.</li>' : ''}
+          ${entityMatches.slice(0, 5).map(m => `<li>Same ${m.entity.kind.replace('BANK_ACCOUNT', 'Bank A/C')} <code>${m.entity.value}</code> also appeared in ${m.complaint_id} (${m.ring_id})</li>`).join('')}
+          ${simMatches.slice(0, 3).map(s => `<li>Similar scam wording (${Math.round(s.sim * 100)}% overlap) with ${s.complaint_id} (${s.ring_id})</li>`).join('')}
+          ${(!entityMatches.length && !simMatches.length) ? '<li>No prior complaint shared these clues yet; saved as a standalone case.</li>' : ''}
         </ul>
       </div>
     `;
-  });
-}
-
-function renderMetricsTab() {
-  const abBody = document.querySelector('#ablation-table tbody');
-  const bars = document.getElementById('ablation-bars');
-  abBody.innerHTML = '';
-  bars.innerHTML = '';
-
-  state.bundle.ablation.forEach((row, idx) => {
-    const isFull = idx === state.bundle.ablation.length - 1;
-    const tr = document.createElement('tr');
-    if (isFull) tr.className = 'highlight-row';
-    tr.innerHTML = `
-      <td>${row.variant}</td>
-      <td>${(row.precision * 100).toFixed(2)}%</td>
-      <td>${(row.recall * 100).toFixed(2)}%</td>
-      <td><strong>${(row.f1 * 100).toFixed(2)}%</strong></td>
-      <td>${row.ari.toFixed(4)}</td>
-      <td>${row.nmi.toFixed(4)}</td>
-      <td>${row.rings_detected}</td>
-      <td>${row.latency_ms} ms</td>
-    `;
-    abBody.appendChild(tr);
-
-    const card = document.createElement('div');
-    card.className = 'bar-card';
-    card.innerHTML = `
-      <div class="bar-card-title">${row.variant}</div>
-      <div style="font-size:12px;display:flex;justify-content:space-between"><span>F1 Score</span><strong>${(row.f1 * 100).toFixed(1)}%</strong></div>
-      <div class="bar-track"><div class="bar-fill ${isFull ? 'full' : ''}" style="width:${(row.f1 * 100).toFixed(1)}%"></div></div>
-      <div style="font-size:11px;color:var(--text-muted)">P: ${(row.precision * 100).toFixed(1)}% &middot; R: ${(row.recall * 100).toFixed(1)}%</div>
-    `;
-    bars.appendChild(card);
-  });
-
-  const hubsBody = document.querySelector('#hubs-table tbody');
-  hubsBody.innerHTML = '';
-  state.bundle.mule_hubs.slice(0, 10).forEach(h => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td><span class="kind-tag kind-${h.kind}">${h.kind.replace('BANK_ACCOUNT', 'A/C')}</span></td>
-      <td><code>${h.value}</code></td>
-      <td><strong>${h.linked_complaints}</strong></td>
-      <td>${h.degree_centrality.toFixed(4)}</td>
-      <td>${h.betweenness_centrality.toFixed(4)}</td>
-    `;
-    hubsBody.appendChild(tr);
-  });
-
-  const typWrap = document.getElementById('typology-breakdown');
-  typWrap.innerHTML = '';
-  const byTyp = new Map();
-  state.bundle.complaints.forEach(c => {
-    const cur = byTyp.get(c.typology) || { count: 0, loss: 0 };
-    cur.count += 1;
-    cur.loss += c.amount_inr;
-    byTyp.set(c.typology, cur);
-  });
-  const maxLoss = Math.max(...[...byTyp.values()].map(v => v.loss), 1);
-  [...byTyp.entries()].sort((a, b) => b[1].loss - a[1].loss).forEach(([typ, val]) => {
-    const pct = (val.loss / maxLoss) * 100;
-    const div = document.createElement('div');
-    div.className = 'typ-row';
-    div.innerHTML = `
-      <div class="typ-row-head">
-        <span><strong>${typ}</strong> (${val.count} complaints)</span>
-        <span>${formatINR(val.loss)}</span>
-      </div>
-      <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
-    `;
-    typWrap.appendChild(div);
   });
 }
 
@@ -821,7 +667,6 @@ async function boot() {
   if (state.bundle.rings.length > 0) {
     renderRingInspector(state.bundle.rings[0]);
   }
-  renderMetricsTab();
   initLiveAnalyzer();
 
   const params = new URLSearchParams(window.location.search);
