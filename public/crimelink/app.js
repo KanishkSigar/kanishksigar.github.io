@@ -2,7 +2,7 @@ const PHONE_RE = /(?:\+91[\s\-]?|0)?([6-9]\d{4}[\s\-]?\d{5})\b/g;
 const UPI_RE = /\b([a-zA-Z0-9._\-]{2,40}@(?:okaxis|okhdfcbank|okicici|oksbi|ybl|ibl|axl|paytm|upi|apl|icici|sbi|hdfcbank|kotak|fbl|indus))\b/gi;
 const IFSC_RE = /\b([A-Z]{4}0[A-Z0-9]{6})\b/g;
 const ACCT_RE = /(?:account(?:\s*no\.?|\s*number)?|a\/c(?:\s*no\.?)?|acct|beneficiary|remit(?:ted)?\s*to)\s*[:#\-]?\s*(\d{9,18})\b/gi;
-const URL_RE = /\b((?:https?://)?[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)*\.(?:in|co\.in|com|org|xyz|top|net|info)(?:\/[^\s,.)]*)?)\b/gi;
+const URL_RE = /\b((?:https?:\/\/)?[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)*\.(?:in|co\.in|com|org|xyz|top|net|info)(?:\/[^\s,.)]*)?)\b/gi;
 const AMOUNT_RE = /(?:Rs\.?|INR|₹)\s*([\d,]+)/i;
 const EMAIL_IGNORE = new Set(['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com']);
 
